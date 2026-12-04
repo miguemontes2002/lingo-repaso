@@ -85,9 +85,12 @@
     const last = stats.lastStudyDate;
     const days = last ? Math.floor((Date.parse(dateKey()) - Date.parse(last)) / 86400000) : 0;
     const shownStreak = days <= 1 || (stats.superShield && days <= 7) || (stats.shields || 0) >= days - 1 ? stats.streak || 0 : 0;
+    const pending = queue().length;
     $('streak').textContent = `Racha: ${shownStreak} ${shownStreak === 1 ? 'día' : 'días'}`;
-    $('summary').textContent = data ? `${data.collection.cards.length} tarjetas · ${queue().length} pendientes · ${data.events.length} repasos por llevar al PC` : 'Importa tu colección para empezar.';
-    $('review').disabled = !data || queue().length === 0;
+    $('summary').textContent = data ? `${pending} ${pending === 1 ? 'tarjeta pendiente' : 'tarjetas pendientes'}` : 'Importa tu colección para empezar.';
+    $('card-count').textContent = data?.collection.cards.length || 0;
+    $('event-count').textContent = data?.events.length || 0;
+    $('review').disabled = !data || pending === 0;
     $('export').disabled = !data || data.events.length === 0;
   };
   const validateCollection = (collection, files) => {
@@ -174,11 +177,12 @@
     current = pending[0];
     $('home').hidden = true;
     $('study').hidden = false;
-    $('counter').textContent = `${pending.length} pendientes`;
+    $('counter').textContent = `${pending.length} ${pending.length === 1 ? 'pendiente' : 'pendientes'}`;
     $('front').textContent = current.front;
     $('back').textContent = current.back || 'Sin traducción';
     $('phonetic').textContent = current.phonetic || '';
     $('context').textContent = current.context || '';
+    $('context-block').hidden = !current.context;
     $('kind').textContent = current.kind === 'phrase' ? 'Frase' : 'Palabra';
     $('answer').hidden = true;
     $('grades').hidden = true;
@@ -186,6 +190,7 @@
     $('reveal').hidden = false;
     $('front').hidden = false;
     $('kind').hidden = false;
+    $('clip-prompt').hidden = true;
     const available = (current.clips || []).filter((clip) => data.media[clip.path]);
     clipQuestion = available.length > 0 && Math.random() < 0.2;
     const clip = available.length ? available[Math.floor(Math.random() * available.length)] : null;
@@ -220,6 +225,7 @@
     if (clipQuestion) {
       $('front').hidden = true;
       $('kind').hidden = true;
+      $('clip-prompt').hidden = false;
       $('reveal').hidden = true;
       $('clip-answers').hidden = false;
     }
@@ -236,6 +242,7 @@
     $('clip-answers').hidden = true;
     $('front').hidden = false;
     $('kind').hidden = false;
+    $('clip-prompt').hidden = true;
     $('reveal').hidden = false;
   });
   document.querySelectorAll('[data-grade]').forEach((button) => button.addEventListener('click', async () => {

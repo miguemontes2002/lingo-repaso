@@ -12,33 +12,64 @@
   <title>Lingo Repaso</title>
 </head>
 <body>
-  <header><span class="logo">LC</span><strong>Lingo Repaso</strong><span id="streak" class="streak">Racha: 0 días</span></header>
+  <header class="app-header">
+    <div class="brand"><span class="logo">LC</span><span><strong>Lingo Clips</strong><small>REPASO</small></span></div>
+    <span id="streak" class="streak">Racha: 0 días</span>
+  </header>
   <main>
     <div id="feedback" role="status" hidden></div>
-    <section id="home">
-      <h1>Tu repaso</h1>
-      <p id="summary">Importa tu colección para empezar.</p>
-      <label class="file-button">Importar colección<input id="import" type="file" accept=".zip,application/zip"></label>
-      <button id="review" class="primary" type="button" disabled>Empezar repaso</button>
-      <button id="export" type="button" disabled>Exportar progreso</button>
-      <p class="hint">Importa el progreso en el PC antes de reemplazar la colección.</p>
+    <section id="home" aria-labelledby="home-title">
+      <div class="page-heading">
+        <p class="eyebrow">TU ESPACIO DE ESTUDIO</p>
+        <h1 id="home-title">Tu repaso</h1>
+      </div>
+      <div class="overview">
+        <div class="overview-top">
+          <div>
+            <p class="eyebrow">SESIÓN DE HOY</p>
+            <p id="summary" class="overview-summary">Importa tu colección para empezar.</p>
+          </div>
+          <span class="overview-icon" aria-hidden="true">✦</span>
+        </div>
+        <button id="review" class="primary" type="button" disabled>Empezar repaso <span aria-hidden="true">→</span></button>
+      </div>
+      <div class="stats" aria-label="Resumen de la colección">
+        <div><span id="card-count" class="stat-value">0</span><span class="stat-label">Tarjetas</span></div>
+        <div><span id="event-count" class="stat-value">0</span><span class="stat-label">Repasos para el PC</span></div>
+      </div>
+      <div class="transfer">
+        <div class="transfer-heading">
+          <div><p class="eyebrow">ENTRE DISPOSITIVOS</p><h2>Tu colección</h2></div>
+        </div>
+        <label class="file-button">Importar colección<input id="import" type="file" accept=".zip,application/zip"></label>
+        <button id="export" class="secondary" type="button" disabled>Exportar progreso</button>
+        <p class="hint">Importa el progreso en el PC antes de cambiar de colección o repasar allí.</p>
+      </div>
     </section>
-    <section id="study" hidden>
-      <div class="study-top"><span id="counter"></span><button id="home-button" type="button">Salir</button></div>
+    <section id="study" aria-label="Sesión de repaso" hidden>
+      <div class="study-top">
+        <button id="home-button" class="back-button" type="button"><span aria-hidden="true">←</span> Salir</button>
+        <span id="counter" class="counter"></span>
+      </div>
       <div class="card">
-        <div id="clip-stage" class="clip-stage" hidden><video id="video" playsinline controls preload="metadata"></video></div>
+        <p class="eyebrow card-label">SESIÓN DE REPASO</p>
+        <p id="clip-prompt" class="clip-prompt" hidden>¿Entendiste el clip?</p>
         <p id="kind" class="kind"></p>
         <h1 id="front"></h1>
-        <div id="answer" hidden><p id="back"></p><p id="phonetic"></p><p id="context"></p></div>
+        <div id="clip-stage" class="clip-stage" hidden><video id="video" playsinline controls preload="metadata"></video></div>
+        <div id="answer" class="answer" hidden>
+          <div class="answer-block"><span class="eyebrow">TRADUCCIÓN</span><p id="back"></p><p id="phonetic"></p></div>
+          <div id="context-block" class="answer-block context-block" hidden><span class="eyebrow">EJEMPLO</span><p id="context"></p></div>
+        </div>
       </div>
-      <button id="reveal" class="primary" type="button">Mostrar respuesta</button>
-      <div id="grades" class="grades" hidden>
+      <button id="reveal" class="primary reveal-button" type="button">Mostrar respuesta <span aria-hidden="true">→</span></button>
+      <div id="grades" class="grades" aria-label="Valora tu respuesta" hidden>
         <button data-grade="1" type="button">Otra vez</button>
         <button data-grade="2" type="button">Difícil</button>
         <button data-grade="3" type="button">Bien</button>
         <button data-grade="4" type="button">Fácil</button>
       </div>
-      <div id="clip-answers" class="grades" hidden>
+      <div id="clip-answers" class="grades clip-grades" aria-label="Valora el clip" hidden>
         <button data-grade="1" type="button">Me faltó algo</button>
         <button data-grade="3" type="button">Entendí todo</button>
         <button id="skip-clip" type="button">Ver tarjeta</button>
