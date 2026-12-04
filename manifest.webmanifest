@@ -1,0 +1,10 @@
+{
+  "name": "Lingo Repaso",
+  "short_name": "Lingo",
+  "start_url": "./",
+  "scope": "./",
+  "display": "standalone",
+  "background_color": "#fbf8fc",
+  "theme_color": "#18181b",
+  "icons": [{ "src": "icon.png", "sizes": "256x256", "type": "image/png" }]
+}

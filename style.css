@@ -1,0 +1,28 @@
+:root { color-scheme: light; font-family: system-ui, sans-serif; color: #18181b; background: #fbf8fc; }
+* { box-sizing: border-box; }
+body { margin: 0; padding-bottom: env(safe-area-inset-bottom); }
+header { display: flex; align-items: center; gap: 10px; padding: calc(14px + env(safe-area-inset-top)) 16px 14px; background: #18181b; color: white; }
+.logo { background: #6bff8f; color: #18181b; border-radius: 5px; padding: 3px 6px; font-size: 12px; font-weight: 900; }
+.streak { margin-left: auto; font-size: 13px; font-weight: 700; }
+main { max-width: 600px; margin: auto; padding: 20px 16px; }
+h1 { margin: 0 0 12px; font-size: 28px; }
+p { line-height: 1.5; }
+button, .file-button { display: block; width: 100%; padding: 14px; margin: 10px 0; border: 2px solid #18181b; border-radius: 12px; background: white; color: #18181b; font: inherit; font-weight: 800; text-align: center; box-shadow: 3px 3px #18181b; cursor: pointer; }
+button:disabled { opacity: .5; cursor: default; }
+.primary { background: #fdb827; }
+.file-button { background: #6bff8f; }
+.file-button input { position: absolute; width: 1px; height: 1px; overflow: hidden; opacity: 0; }
+.hint { color: #635b53; font-size: 13px; }
+#feedback { padding: 12px; margin-bottom: 16px; border: 2px solid #18181b; border-radius: 10px; background: #fff3cc; font-weight: 700; }
+.study-top { display: flex; align-items: center; justify-content: space-between; font-weight: 700; }
+.study-top button { width: auto; padding: 8px 14px; }
+.card { border: 3px solid #18181b; border-radius: 16px; background: white; box-shadow: 4px 4px #18181b; padding: 20px; margin: 14px 0 20px; }
+.kind { font-size: 12px; font-weight: 800; text-transform: uppercase; color: #6b6053; }
+#back { font-size: 22px; font-weight: 800; }
+#phonetic, #context { color: #635b53; }
+.clip-stage { position: relative; width: 100%; aspect-ratio: 16 / 9; overflow: hidden; background: #111; border-radius: 10px; }
+.clip-stage video { width: 100%; height: 100%; object-fit: contain; }
+.grades { display: grid; grid-template-columns: repeat(2, 1fr); gap: 10px; }
+.grades button { margin: 0; }
+.grades button[data-grade="3"], .grades button[data-grade="4"] { background: #6bff8f; }
+[hidden] { display: none !important; }
