@@ -41,9 +41,11 @@
         <div class="transfer-heading">
           <div><p class="eyebrow">ENTRE DISPOSITIVOS</p><h2>Tu colección</h2></div>
         </div>
-        <label class="file-button">Importar colección<input id="import" type="file" accept=".zip,application/zip"></label>
-        <button id="export" class="secondary" type="button" disabled>Exportar progreso</button>
-        <p class="hint">Importa el progreso en el PC antes de cambiar de colección o repasar allí.</p>
+        <p class="hint transfer-instructions">1. Exporta y guarda tus repasos. 2. Impórtalos en el PC. 3. Exporta allí la colección actualizada e impórtala aquí.</p>
+        <button id="export" class="primary" type="button" disabled>Compartir progreso</button>
+        <a id="download" class="file-button download-button" hidden>Descargar archivo de progreso</a>
+        <label class="file-button import-button">Importar o reemplazar colección<input id="import" type="file" accept=".zip,application/zip"></label>
+        <p class="hint">El progreso permanece en el iPhone hasta reemplazar la colección. Guarda el archivo en Archivos o compártelo con el PC.</p>
       </div>
     </section>
     <section id="study" aria-label="Sesión de repaso" hidden>
@@ -51,23 +53,23 @@
         <button id="home-button" class="back-button" type="button"><span aria-hidden="true">←</span> Salir</button>
         <span id="counter" class="counter"></span>
       </div>
-      <div class="card">
-        <p class="eyebrow card-label">SESIÓN DE REPASO</p>
+      <div class="session-heading"><div><p class="eyebrow">SESIÓN DE HOY</p><h1>Tu repaso</h1></div><span id="deck" class="deck-badge"></span></div>
+      <div id="review-card" class="card">
+        <div class="card-header"><span id="card-status"></span><span id="kind" class="kind"></span></div>
         <p id="clip-prompt" class="clip-prompt" hidden>¿Entendiste el clip?</p>
-        <p id="kind" class="kind"></p>
-        <h1 id="front"></h1>
+        <div id="question" class="question"><p id="prompt" class="eyebrow"></p><h2 id="front"></h2><p id="front-phonetic"></p></div>
         <div id="clip-stage" class="clip-stage" hidden><video id="video" playsinline controls preload="metadata"></video></div>
         <div id="answer" class="answer" hidden>
           <div class="answer-block"><span class="eyebrow">TRADUCCIÓN</span><p id="back"></p><p id="phonetic"></p></div>
-          <div id="context-block" class="answer-block context-block" hidden><span class="eyebrow">EJEMPLO</span><p id="context"></p></div>
+          <div class="answer-block context-block"><span class="eyebrow">EJEMPLO</span><p id="context"></p></div>
         </div>
       </div>
-      <button id="reveal" class="primary reveal-button" type="button">Mostrar respuesta <span aria-hidden="true">→</span></button>
+      <button id="reveal" class="reveal-button" type="button">Ver tarjeta <span aria-hidden="true">→</span></button>
       <div id="grades" class="grades" aria-label="Valora tu respuesta" hidden>
-        <button data-grade="1" type="button">Otra vez</button>
-        <button data-grade="2" type="button">Difícil</button>
-        <button data-grade="3" type="button">Bien</button>
-        <button data-grade="4" type="button">Fácil</button>
+        <button data-grade="1" type="button"><span>Otra vez</span><small></small></button>
+        <button data-grade="2" type="button"><span>Difícil</span><small></small></button>
+        <button data-grade="3" type="button"><span>Bien</span><small></small></button>
+        <button data-grade="4" type="button"><span>Fácil</span><small></small></button>
       </div>
       <div id="clip-answers" class="grades clip-grades" aria-label="Valora el clip" hidden>
         <button data-grade="1" type="button">Me faltó algo</button>

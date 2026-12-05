@@ -1,4 +1,4 @@
-const CACHE = 'lingo-repaso-v5';
+const CACHE = 'lingo-repaso-v6';
 const FILES = ['./', './index.html', './style.css', './app.js', './srs.js', './clips.js', './mobile-transfer.js', './fflate.js', './icon.png', './manifest.webmanifest'];
 self.addEventListener('install', (event) => {
   event.waitUntil(caches.open(CACHE).then((cache) => cache.addAll(FILES)).then(() => self.skipWaiting()));

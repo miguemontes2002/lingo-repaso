@@ -9,6 +9,9 @@
   let clipQuestion = false;
   let lastAnswer = null;
   let busy = false;
+  let sessionQueue = [];
+  let spanishSide = false;
+  let downloadUrl = null;
 
   const message = (text) => {
     $('feedback').textContent = text;
@@ -92,6 +95,15 @@
     $('event-count').textContent = data?.events.length || 0;
     $('review').disabled = !data || pending === 0;
     $('export').disabled = !data || data.events.length === 0;
+    if (downloadUrl) URL.revokeObjectURL(downloadUrl);
+    downloadUrl = null;
+    $('download').hidden = !data?.events.length;
+    if (data?.events.length) {
+      const payload = JSON.stringify({ format: 'lingo-progress', version: 1, libraryId: data.collection.libraryId, events: data.events });
+      downloadUrl = URL.createObjectURL(new Blob([payload], { type: 'application/json' }));
+      $('download').href = downloadUrl;
+      $('download').download = `Lingo-progreso-${dateKey()}.json`;
+    }
   };
   const validateCollection = (collection, files) => {
     if (!collection || collection.format !== 'lingo-collection' || collection.version !== 1 ||
@@ -115,7 +127,9 @@
   $('import').addEventListener('change', async (event) => {
     const file = event.target.files[0];
     if (!file || busy) return;
-    if (data?.events.length && !confirm('¿Ya importaste el progreso en el PC? Al continuar se reemplazará la colección y sus repasos locales.')) {
+    if (data && !confirm(data.events.length
+      ? 'Hay repasos guardados en el iPhone. Exporta el progreso e impórtalo en el PC antes de reemplazar la colección. ¿Ya lo hiciste?'
+      : 'Se reemplazará la colección guardada en este iPhone. ¿Quieres continuar?')) {
       event.target.value = '';
       return;
     }
@@ -156,54 +170,70 @@
       event.target.value = '';
     }
   });
-  $('export').addEventListener('click', () => {
+  $('export').addEventListener('click', async () => {
     if (!data?.events.length) return;
     const payload = JSON.stringify({ format: 'lingo-progress', version: 1, libraryId: data.collection.libraryId, events: data.events });
-    const url = URL.createObjectURL(new Blob([payload], { type: 'application/json' }));
-    const link = document.createElement('a');
-    link.href = url;
-    link.download = `Lingo-progreso-${dateKey()}.json`;
-    link.click();
-    setTimeout(() => URL.revokeObjectURL(url), 60000);
-    message('Guarda el archivo y luego impórtalo en el PC.');
+    try {
+      const file = new File([payload], `Lingo-progreso-${dateKey()}.json`, { type: 'application/json' });
+      if (navigator.share && navigator.canShare?.({ files: [file] })) {
+        await navigator.share({ files: [file], title: 'Progreso de Lingo Clips' });
+        message('Comprueba que guardaste o enviaste el archivo e impórtalo en el PC.');
+      } else {
+        message('Usa «Descargar archivo de progreso» y guárdalo en Archivos para importarlo en el PC.');
+      }
+    } catch (error) {
+      if (error.name === 'AbortError') {
+        message('No se compartió el archivo. Puedes intentarlo de nuevo o descargarlo.');
+      } else {
+        console.error('No se pudo compartir el progreso:', error);
+        message(`No se pudo compartir: ${error.message}. Prueba «Descargar archivo de progreso».`);
+      }
+    }
   });
   const renderCard = () => {
-    const pending = queue();
-    if (!pending.length) {
+    if (!sessionQueue.length) {
       renderHome();
       message('Repaso completado. Exporta el progreso para llevarlo al PC.');
       return;
     }
-    current = pending[0];
+    current = data.collection.cards.find((card) => card.id === sessionQueue[0]);
+    if (!current) throw new Error('No se encuentra la tarjeta de la sesión.');
+    spanishSide = Boolean(current.back) && Math.random() < 0.5;
     $('home').hidden = true;
     $('study').hidden = false;
-    $('counter').textContent = `${pending.length} ${pending.length === 1 ? 'pendiente' : 'pendientes'}`;
-    $('front').textContent = current.front;
-    $('back').textContent = current.back || 'Sin traducción';
-    $('phonetic').textContent = current.phonetic || '';
-    $('context').textContent = current.context || '';
-    $('context-block').hidden = !current.context;
-    $('kind').textContent = current.kind === 'phrase' ? 'Frase' : 'Palabra';
+    $('counter').textContent = `${sessionQueue.length} ${sessionQueue.length === 1 ? 'pendiente' : 'pendientes'}`;
+    $('deck').textContent = data.collection.decks.find((deck) => deck.id === current.deckId)?.name || 'Sin baraja';
+    $('card-status').textContent = current.state === 'new' ? 'Tarjeta nueva' : 'Tarjeta en repaso';
+    $('front').textContent = spanishSide ? current.back : current.front;
+    $('prompt').textContent = spanishSide ? 'Escríbelo mentalmente en inglés' : 'Identifica el significado y contexto';
+    $('front-phonetic').textContent = spanishSide ? '' : (current.phonetic || '');
+    $('back').textContent = current.back || 'Traducción no disponible';
+    $('phonetic').textContent = current.phonetic || 'Fonética no disponible';
+    $('context').textContent = current.context ? `“${current.context}”` : 'Ejemplo no disponible';
+    $('kind').textContent = current.kind === 'phrase' ? 'Frase' : 'Vocabulario';
     $('answer').hidden = true;
+    $('review-card').classList.remove('is-revealed');
     $('grades').hidden = true;
     $('clip-answers').hidden = true;
     $('reveal').hidden = false;
-    $('front').hidden = false;
+    $('question').hidden = false;
     $('kind').hidden = false;
     $('clip-prompt').hidden = true;
     const available = (current.clips || []).filter((clip) => data.media[clip.path]);
-    clipQuestion = available.length > 0 && Math.random() < 0.2;
-    const clip = available.length ? available[Math.floor(Math.random() * available.length)] : null;
+    const questionId = window.LingoClips.chooseForReview({ ...current, clips: available });
+    clipQuestion = Boolean(questionId);
+    const clip = clipQuestion ? available.find((item) => item.id === questionId) : available[(current.reps || 0) % available.length];
     video.onloadedmetadata = null;
     video.onloadeddata = null;
     video.ontimeupdate = null;
     video.onerror = null;
     video.pause();
+    video.removeAttribute('src');
     if (objectUrl) URL.revokeObjectURL(objectUrl);
     objectUrl = null;
     $('clip-stage').replaceChildren(video);
     video.style.cssText = '';
-    $('clip-stage').hidden = !clip;
+    $('clip-stage').hidden = !clip || !clipQuestion;
     if (clip) {
       $('clip-answers').querySelectorAll('[data-grade]').forEach((button) => { button.disabled = true; });
       objectUrl = URL.createObjectURL(data.media[clip.path]);
@@ -214,7 +244,7 @@
         $('clip-answers').querySelectorAll('[data-grade]').forEach((button) => { button.disabled = false; });
       };
       video.ontimeupdate = () => {
-        if (clip.endMs && video.currentTime * 1000 >= clip.endMs) video.pause();
+        if (clip.endMs && video.currentTime * 1000 >= clip.endMs) video.currentTime = (clip.startMs || 0) / 1000;
       };
       video.onerror = () => {
         $('clip-answers').querySelectorAll('[data-grade]').forEach((button) => { button.disabled = true; });
@@ -223,27 +253,43 @@
       video.load();
     }
     if (clipQuestion) {
-      $('front').hidden = true;
+      $('question').hidden = true;
       $('kind').hidden = true;
       $('clip-prompt').hidden = false;
       $('reveal').hidden = true;
       $('clip-answers').hidden = false;
     }
   };
-  $('review').addEventListener('click', () => { message(''); renderCard(); });
-  $('home-button').addEventListener('click', () => { renderHome(); message(''); });
+  $('review').addEventListener('click', () => {
+    message('');
+    sessionQueue = queue().map((card) => card.id);
+    lastAnswer = null;
+    renderCard();
+  });
+  $('home-button').addEventListener('click', () => { sessionQueue = []; renderHome(); message(''); });
   $('reveal').addEventListener('click', () => {
+    $('front').textContent = current.front;
+    $('prompt').textContent = 'INGLÉS';
+    $('front-phonetic').textContent = '';
+    $('clip-stage').hidden = !video.getAttribute('src');
     $('answer').hidden = false;
+    $('review-card').classList.add('is-revealed');
     $('reveal').hidden = true;
     $('grades').hidden = false;
+    const previews = SRS.preview(current, new Date(), data.collection.srs);
+    $('grades').querySelectorAll('[data-grade]').forEach((button) => {
+      button.querySelector('small').textContent = previews[button.dataset.grade].label;
+    });
   });
   $('skip-clip').addEventListener('click', () => {
     clipQuestion = false;
     $('clip-answers').hidden = true;
-    $('front').hidden = false;
+    $('question').hidden = false;
     $('kind').hidden = false;
     $('clip-prompt').hidden = true;
     $('reveal').hidden = false;
+    $('clip-stage').hidden = true;
+    video.pause();
   });
   document.querySelectorAll('[data-grade]').forEach((button) => button.addEventListener('click', async () => {
     if (busy || !current) return;
@@ -264,6 +310,9 @@
       const replacement = { ...data, collection: nextState, events: [...data.events, event] };
       await writeData(replacement);
       data = replacement;
+      sessionQueue.shift();
+      const horizon = now.getTime() + SRS.config(config).learnAheadMinutes * 60000;
+      if (['learning', 'relearning'].includes(after.state) && new Date(after.due).getTime() <= horizon) sessionQueue.push(after.id);
       lastAnswer = now.getTime();
       message('');
       renderCard();
