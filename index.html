@@ -58,7 +58,29 @@
         <div class="card-header"><span id="card-status"></span><span id="kind" class="kind"></span></div>
         <p id="clip-prompt" class="clip-prompt" hidden>¿Entendiste el clip?</p>
         <div id="question" class="question"><p id="prompt" class="eyebrow"></p><h2 id="front"></h2><p id="front-phonetic"></p></div>
-        <div id="clip-stage" class="clip-stage" hidden><video id="video" playsinline controls preload="metadata"></video></div>
+        <div id="clip-player" class="clip-player" hidden>
+          <div id="clip-stage" class="clip-stage"><video id="video" playsinline preload="metadata"></video></div>
+          <p id="clip-subtitle" class="clip-subtitle" hidden></p>
+          <div class="clip-controls" aria-label="Controles del clip">
+            <div class="clip-timeline">
+              <span id="clip-time">0:00 / 0:00</span>
+              <input id="clip-seek" type="range" min="0" max="0" step="0.01" value="0" aria-label="Posición en el clip" disabled>
+            </div>
+            <div class="clip-buttons">
+              <button id="clip-restart" type="button" aria-label="Volver al inicio del clip" disabled>Inicio</button>
+              <button id="clip-back" type="button" aria-label="Retroceder 5 segundos" disabled>−5 s</button>
+              <button id="clip-play" class="clip-play" type="button" disabled>Reproducir</button>
+              <button id="clip-forward" type="button" aria-label="Adelantar 5 segundos" disabled>+5 s</button>
+            </div>
+            <div id="clip-options" class="clip-options" hidden>
+              <button id="clip-mute" type="button" aria-pressed="false">Silenciar</button>
+              <button id="clip-speed" type="button" aria-label="Cambiar velocidad de reproducción">Velocidad 1×</button>
+              <button id="clip-frame" type="button" hidden>Ver imagen completa</button>
+              <button id="clip-subtitle-toggle" type="button" aria-pressed="true" hidden>Ocultar subtítulos</button>
+            </div>
+            <p id="clip-feedback" role="status" hidden></p>
+          </div>
+        </div>
         <div id="answer" class="answer" hidden>
           <div class="answer-block"><span class="eyebrow">TRADUCCIÓN</span><p id="back"></p><p id="phonetic"></p></div>
           <div class="answer-block context-block"><span class="eyebrow">EJEMPLO</span><p id="context"></p></div>

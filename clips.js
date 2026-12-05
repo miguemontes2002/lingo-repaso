@@ -85,7 +85,12 @@
       win.style.height = `${wide ? sh : sw / ratio}px`;
     };
     video.addEventListener('loadedmetadata', fit);
-    if (root.ResizeObserver) new root.ResizeObserver(fit).observe(stage);
+    const observer = root.ResizeObserver ? new root.ResizeObserver(fit) : null;
+    if (observer) observer.observe(stage);
+    box.disposeCrop = () => {
+      video.removeEventListener('loadedmetadata', fit);
+      if (observer) observer.disconnect();
+    };
     fit();
     return box;
   };

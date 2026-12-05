@@ -99,8 +99,21 @@ button:disabled { opacity: .48; box-shadow: none; cursor: default; }
 .is-revealed .question { flex: 0 0 auto; padding: 14px 0 4px; text-align: left; }
 .is-revealed #front { font-size: clamp(26px, 8vw, 36px); }
 .clip-prompt { margin-bottom: 14px; font-size: 23px; font-weight: 850; letter-spacing: -.03em; }
-.clip-stage { position: relative; width: 100%; aspect-ratio: 16 / 9; margin-top: 12px; overflow: hidden; border: 2px solid #18181b; border-radius: 11px; background: #111; }
+.clip-player { width: calc(100% + 24px); margin: 12px -12px 0; }
+.clip-stage { position: relative; width: 100%; aspect-ratio: 16 / 9; max-height: 55vh; overflow: hidden; border: 2px solid #18181b; border-radius: 11px 11px 0 0; background: #111; }
 .clip-stage video { width: 100%; height: 100%; object-fit: contain; }
+.clip-subtitle { padding: 8px 10px; background: #18181b; color: #fff; font-size: 15px; font-weight: 700; line-height: 1.4; text-align: center; white-space: pre-wrap; overflow-wrap: anywhere; }
+.clip-controls { padding: 9px; border: 2px solid #18181b; border-top: 0; border-radius: 0 0 11px 11px; background: #f0edf0; }
+.clip-timeline { display: flex; align-items: center; gap: 8px; margin-bottom: 8px; }
+.clip-timeline span { flex-shrink: 0; font-size: 11px; font-variant-numeric: tabular-nums; font-weight: 800; }
+.clip-timeline input { flex: 1; min-width: 0; height: 28px; margin: 0; accent-color: #16834a; }
+.clip-buttons { display: grid; grid-template-columns: repeat(2, minmax(0, .8fr)) minmax(0, 1.6fr) minmax(0, .8fr); gap: 5px; }
+.clip-controls button { min-width: 0; min-height: 44px; padding: 6px 3px; border-radius: 8px; box-shadow: none; font-size: 12px; }
+.clip-controls button:active:not(:disabled) { box-shadow: none; }
+.clip-controls .clip-play { background: #6bff8f; }
+.clip-options { display: flex; flex-wrap: wrap; gap: 6px; margin-top: 8px; }
+.clip-options button { flex: 1 1 calc(50% - 6px); }
+#clip-feedback { margin-top: 8px; font-size: 12px; font-weight: 700; line-height: 1.4; }
 .answer { display: grid; flex: 1; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 8px; margin-top: 12px; }
 .answer-block { display: flex; flex-direction: column; justify-content: center; padding: 12px; border: 1.5px solid #18181b; border-radius: 9px; background: #f8f6f7; }
 #back { margin-top: 5px; font-size: 21px; font-weight: 850; line-height: 1.3; }

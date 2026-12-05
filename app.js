@@ -12,6 +12,137 @@
   let sessionQueue = [];
   let spanishSide = false;
   let downloadUrl = null;
+  let reviewClip = null;
+  let cropBox = null;
+  let fullFrame = false;
+  let subtitlesVisible = true;
+
+  const clipFeedback = (text) => {
+    $('clip-feedback').textContent = text;
+    $('clip-feedback').hidden = !text;
+  };
+  const clipBounds = () => {
+    const start = (reviewClip?.startMs || 0) / 1000;
+    const duration = Number.isFinite(video.duration) ? video.duration : Infinity;
+    const requestedEnd = reviewClip?.endMs ? reviewClip.endMs / 1000 : duration;
+    return { start, end: Math.max(start, Math.min(requestedEnd, duration)) };
+  };
+  const clock = (seconds) => {
+    const whole = Math.floor(Math.max(0, seconds));
+    return `${Math.floor(whole / 60)}:${String(whole % 60).padStart(2, '0')}`;
+  };
+  const paintClip = () => {
+    if (!reviewClip) return;
+    const { start, end } = clipBounds();
+    const duration = Number.isFinite(end) ? end - start : 0;
+    const elapsed = Math.max(0, Math.min(duration || Infinity, video.currentTime - start || 0));
+    $('clip-time').textContent = `${clock(elapsed)} / ${duration ? clock(duration) : '—:—'}`;
+    $('clip-seek').max = duration;
+    $('clip-seek').value = elapsed;
+    $('clip-seek').disabled = video.readyState < 2 || !duration;
+    $('clip-play').textContent = video.paused ? 'Reproducir' : 'Pausar';
+  };
+  const updateClipOptions = () => {
+    const showSubtitle = !clipQuestion && Boolean(reviewClip?.subtitle);
+    $('clip-subtitle-toggle').hidden = !showSubtitle;
+    $('clip-subtitle').hidden = !showSubtitle || !subtitlesVisible;
+    $('clip-subtitle').textContent = showSubtitle ? reviewClip.subtitle : '';
+    $('clip-subtitle-toggle').textContent = subtitlesVisible ? 'Ocultar subtítulos' : 'Mostrar subtítulos';
+    $('clip-subtitle-toggle').setAttribute('aria-pressed', String(subtitlesVisible));
+    $('clip-frame').hidden = !reviewClip?.crop;
+    $('clip-frame').textContent = fullFrame ? 'Ver recorte' : 'Ver imagen completa';
+    $('clip-options').hidden = !reviewClip;
+  };
+  const setClipFrame = () => {
+    if (cropBox) cropBox.disposeCrop();
+    cropBox = null;
+    $('clip-stage').replaceChildren(video);
+    video.style.cssText = '';
+    if (reviewClip?.crop && !fullFrame) {
+      cropBox = window.LingoClips.applyCrop(video, $('clip-stage'), reviewClip.crop);
+      $('clip-stage').append(cropBox);
+    }
+    if (video.videoWidth && video.videoHeight) {
+      const crop = !fullFrame && reviewClip?.crop;
+      const width = video.videoWidth * (crop ? crop.w : 1);
+      const height = video.videoHeight * (crop ? crop.h : 1);
+      $('clip-stage').style.aspectRatio = `${width} / ${height}`;
+    } else {
+      $('clip-stage').style.aspectRatio = '16 / 9';
+    }
+    updateClipOptions();
+  };
+  const playClip = async () => {
+    const source = video.src;
+    try {
+      await video.play();
+      clipFeedback('');
+    } catch (error) {
+      if (video.src !== source) return;
+      if (error.name === 'NotAllowedError' || error.name === 'AbortError') clipFeedback('Pulsa «Reproducir» para iniciar el clip.');
+      else {
+        console.error('No se pudo reproducir el clip:', error);
+        clipFeedback('No se pudo reproducir el clip. Prueba de nuevo o continúa con la tarjeta.');
+      }
+    }
+  };
+  const resetClip = () => {
+    video.pause();
+    video.onloadedmetadata = null;
+    video.onloadeddata = null;
+    video.ontimeupdate = null;
+    video.onerror = null;
+    video.ondurationchange = null;
+    video.onended = null;
+    if (cropBox) cropBox.disposeCrop();
+    cropBox = null;
+    reviewClip = null;
+    video.removeAttribute('src');
+    video.load();
+    if (objectUrl) URL.revokeObjectURL(objectUrl);
+    objectUrl = null;
+    $('clip-stage').replaceChildren(video);
+    video.style.cssText = '';
+    $('clip-player').hidden = true;
+  };
+  ['clip-play', 'clip-restart', 'clip-back', 'clip-forward'].forEach((id) => {
+    $(id).disabled = true;
+  });
+  $('clip-play').addEventListener('click', () => {
+    if (video.paused) playClip();
+    else video.pause();
+  });
+  const seekClip = (seconds) => {
+    const { start, end } = clipBounds();
+    video.currentTime = Math.max(start, Math.min(seconds, Number.isFinite(end) ? Math.max(start, end - 0.01) : seconds));
+    paintClip();
+  };
+  $('clip-restart').addEventListener('click', () => seekClip(clipBounds().start));
+  $('clip-back').addEventListener('click', () => seekClip(video.currentTime - 5));
+  $('clip-forward').addEventListener('click', () => seekClip(video.currentTime + 5));
+  $('clip-seek').addEventListener('input', () => seekClip(clipBounds().start + Number($('clip-seek').value)));
+  $('clip-frame').addEventListener('click', () => {
+    const playing = !video.paused;
+    fullFrame = !fullFrame;
+    setClipFrame();
+    if (playing && video.paused) playClip();
+  });
+  $('clip-subtitle-toggle').addEventListener('click', () => {
+    subtitlesVisible = !subtitlesVisible;
+    updateClipOptions();
+  });
+  $('clip-mute').addEventListener('click', () => {
+    video.muted = !video.muted;
+    $('clip-mute').textContent = video.muted ? 'Activar sonido' : 'Silenciar';
+    $('clip-mute').setAttribute('aria-pressed', String(video.muted));
+  });
+  $('clip-speed').addEventListener('click', () => {
+    const rates = [0.75, 1, 1.25, 1.5, 2];
+    video.playbackRate = rates[(rates.indexOf(video.playbackRate) + 1) % rates.length];
+    $('clip-speed').textContent = `Velocidad ${video.playbackRate}×`;
+  });
+  video.addEventListener('play', paintClip);
+  video.addEventListener('pause', paintClip);
 
   const message = (text) => {
     $('feedback').textContent = text;
@@ -75,15 +206,7 @@
   const renderHome = () => {
     $('home').hidden = false;
     $('study').hidden = true;
-    video.onloadedmetadata = null;
-    video.onloadeddata = null;
-    video.ontimeupdate = null;
-    video.onerror = null;
-    video.pause();
-    video.removeAttribute('src');
-    video.load();
-    if (objectUrl) URL.revokeObjectURL(objectUrl);
-    objectUrl = null;
+    resetClip();
     const stats = data?.collection.stats || {};
     const last = stats.lastStudyDate;
     const days = last ? Math.floor((Date.parse(dateKey()) - Date.parse(last)) / 86400000) : 0;
@@ -145,7 +268,8 @@
       for (const card of collection.cards) {
         for (const clip of card.clips) {
           if (!media[clip.path]) {
-            const type = clip.path.endsWith('.mp4') ? 'video/mp4' : clip.path.endsWith('.webm') ? 'video/webm' : 'application/octet-stream';
+            const extension = clip.path.slice(clip.path.lastIndexOf('.') + 1);
+            const type = { mp4: 'video/mp4', webm: 'video/webm', mp3: 'audio/mpeg', ogg: 'audio/ogg', wav: 'audio/wav' }[extension];
             media[clip.path] = new Blob([entries[clip.path]], { type });
           }
         }
@@ -223,32 +347,49 @@
     const questionId = window.LingoClips.chooseForReview({ ...current, clips: available });
     clipQuestion = Boolean(questionId);
     const clip = clipQuestion ? available.find((item) => item.id === questionId) : available[(current.reps || 0) % available.length];
-    video.onloadedmetadata = null;
-    video.onloadeddata = null;
-    video.ontimeupdate = null;
-    video.onerror = null;
-    video.pause();
-    video.removeAttribute('src');
-    if (objectUrl) URL.revokeObjectURL(objectUrl);
-    objectUrl = null;
-    $('clip-stage').replaceChildren(video);
-    video.style.cssText = '';
-    $('clip-stage').hidden = !clip || !clipQuestion;
+    resetClip();
+    reviewClip = clip;
+    fullFrame = false;
+    subtitlesVisible = true;
+    clipFeedback('');
+    ['clip-play', 'clip-restart', 'clip-back', 'clip-forward', 'clip-seek'].forEach((id) => { $(id).disabled = true; });
+    $('clip-time').textContent = '0:00 / —:—';
+    $('clip-seek').value = 0;
+    $('clip-play').textContent = 'Reproducir';
+    $('clip-player').hidden = !clip || !clipQuestion;
     if (clip) {
       $('clip-answers').querySelectorAll('[data-grade]').forEach((button) => { button.disabled = true; });
       objectUrl = URL.createObjectURL(data.media[clip.path]);
       video.src = objectUrl;
-      if (clip.crop) $('clip-stage').append(window.LingoClips.applyCrop(video, $('clip-stage'), clip.crop));
-      video.onloadedmetadata = () => { video.currentTime = (clip.startMs || 0) / 1000; };
+      setClipFrame();
+      video.onloadedmetadata = () => {
+        video.currentTime = clipBounds().start;
+        if (video.videoWidth && video.videoHeight) {
+          const crop = !fullFrame && clip.crop;
+          $('clip-stage').style.aspectRatio = `${video.videoWidth * (crop ? crop.w : 1)} / ${video.videoHeight * (crop ? crop.h : 1)}`;
+        }
+        paintClip();
+      };
       video.onloadeddata = () => {
+        ['clip-play', 'clip-restart', 'clip-back', 'clip-forward'].forEach((id) => { $(id).disabled = false; });
         $('clip-answers').querySelectorAll('[data-grade]').forEach((button) => { button.disabled = false; });
+        paintClip();
       };
       video.ontimeupdate = () => {
-        if (clip.endMs && video.currentTime * 1000 >= clip.endMs) video.currentTime = (clip.startMs || 0) / 1000;
+        const { start, end } = clipBounds();
+        if (Number.isFinite(end) && end > start && video.currentTime >= end) video.currentTime = start;
+        paintClip();
+      };
+      video.ondurationchange = paintClip;
+      video.onended = () => {
+        if ($('clip-player').hidden) return;
+        video.currentTime = clipBounds().start;
+        playClip();
       };
       video.onerror = () => {
+        ['clip-play', 'clip-restart', 'clip-back', 'clip-forward', 'clip-seek'].forEach((id) => { $(id).disabled = true; });
         $('clip-answers').querySelectorAll('[data-grade]').forEach((button) => { button.disabled = true; });
-        message('No se pudo reproducir este clip en el iPhone. Usa «Ver tarjeta» para continuar.');
+        clipFeedback('No se pudo reproducir este clip en el iPhone. Continúa con la tarjeta.');
       };
       video.load();
     }
@@ -258,6 +399,7 @@
       $('clip-prompt').hidden = false;
       $('reveal').hidden = true;
       $('clip-answers').hidden = false;
+      playClip();
     }
   };
   $('review').addEventListener('click', () => {
@@ -271,11 +413,15 @@
     $('front').textContent = current.front;
     $('prompt').textContent = 'INGLÉS';
     $('front-phonetic').textContent = '';
-    $('clip-stage').hidden = !video.getAttribute('src');
+    $('clip-player').hidden = !reviewClip;
     $('answer').hidden = false;
     $('review-card').classList.add('is-revealed');
     $('reveal').hidden = true;
     $('grades').hidden = false;
+    if (reviewClip) {
+      setClipFrame();
+      playClip();
+    }
     const previews = SRS.preview(current, new Date(), data.collection.srs);
     $('grades').querySelectorAll('[data-grade]').forEach((button) => {
       button.querySelector('small').textContent = previews[button.dataset.grade].label;
@@ -288,7 +434,7 @@
     $('kind').hidden = false;
     $('clip-prompt').hidden = true;
     $('reveal').hidden = false;
-    $('clip-stage').hidden = true;
+    $('clip-player').hidden = true;
     video.pause();
   });
   document.querySelectorAll('[data-grade]').forEach((button) => button.addEventListener('click', async () => {
